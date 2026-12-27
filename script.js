@@ -2,50 +2,43 @@
   /* ============================================================
      YOUR DETAILS. This is the only part you need to change.
      Type between the quote marks and save the file.
+     Every page that loads this file uses these details.
      ============================================================ */
   const YOUR = {
-    phone: '+971 000 0000',       // shown on the page, used by every call button
-    whatsapp: '+971 000 0000',    // the number that receives the messages
+    phone: '+971 55 845 3100',       // every call button
+    whatsapp: '+971 55 845 3100',    // receives every WhatsApp message and form
+    office: '+971 4 268 5750',
+    email: 'sales@worldevents.ae',
 
-    // This section stays hidden until you add a real review or a real number.
-    review: '',                   // the client's own words
-    client: '',                   // name and company
-    eventsDelivered: '',          // for example 120
-    yearsOfExperience: '',
-    googleRating: '',
+    // Full addresses. If one is left empty, its name shows but cannot be clicked.
+    portfolio: 'https://worldevents.ae/portfolio',
+    instagram: 'https://www.instagram.com/worldevents.ae/',
+    linkedin: 'https://www.linkedin.com/company/world-events-management-services-llc/',
+    facebook: 'https://www.facebook.com/WorldEvents.ae',
+    youtube: 'https://www.youtube.com/@worldeventsdxb',
+
+    // Change to true after you replace work-1.jpg to work-4.jpg with your own photos
+    realPhotos: false,
   };
   /* ============================================================ */
-
-  const PHONE = YOUR.phone.replace(/\D/g, '');
-  const WHATSAPP = YOUR.whatsapp.replace(/\D/g, '');
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (n) => Math.min(1, Math.max(0, n));
-  const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+  const digits = (n) => n.replace(/\D/g, '');
+  const waLink = (text) => `https://wa.me/${digits(YOUR.whatsapp)}?text=${encodeURIComponent(text)}`;
+  const HELLO = document.body.dataset.message;
 
   /* ---------- Contact links ---------- */
-  $$('[data-phone]').forEach((e) => { e.textContent = YOUR.phone; });
-  $$('[data-contact]').forEach((a) => {
-    if (a.dataset.contact === 'call') a.href = 'tel:+' + PHONE;
-    else { a.href = waLink('Hello World Events, I would like a free plan.'); a.target = '_blank'; a.rel = 'noopener'; }
+  $$('[data-text]').forEach((e) => { e.textContent = YOUR[e.dataset.text]; });
+  const HREF = { call: 'tel:+' + digits(YOUR.phone), office: 'tel:+' + digits(YOUR.office), email: 'mailto:' + YOUR.email, whatsapp: waLink(HELLO) };
+  $$('[data-contact]').forEach((a) => { a.href = HREF[a.dataset.contact]; });
+  $$('[data-link]').forEach((a) => {
+    const to = YOUR[a.dataset.link];
+    if (to) { a.href = to; a.target = '_blank'; a.rel = 'noopener'; }
   });
-
-  /* ---------- Client review and numbers, shown only when filled in ---------- */
-  const proof = $('#proof'), figure = $('figure', proof), list = $('dl', proof);
-  if (YOUR.review && YOUR.client) {
-    $('blockquote', figure).textContent = YOUR.review;
-    $('figcaption', figure).textContent = YOUR.client;
-    figure.hidden = false;
-  }
-  [['Events delivered', YOUR.eventsDelivered], ['Years of experience', YOUR.yearsOfExperience], ['Google rating', YOUR.googleRating]].forEach(([k, v]) => {
-    if (!v) return;
-    const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
-    dt.textContent = k; dd.textContent = v; row.append(dt, dd); list.append(row);
-    list.hidden = false;
-  });
-  proof.hidden = figure.hidden && list.hidden;
+  $$('[data-photos]').forEach((p) => { p.hidden = (p.dataset.photos === 'real') !== YOUR.realPhotos; });
 
   /* ---------- Navigation ---------- */
   const nav = $('#nav'), menu = $('#menu'), menuBtn = $('#menu-btn');
@@ -63,8 +56,10 @@
   matchMedia('(min-width: 900px)').addEventListener('change', () => setMenu(false));
 
   /* ---------- Movement linked to scroll, at most once per frame ---------- */
+  /* Not every page has every section: a section that is missing is skipped */
   const depth = $('.depth'), build = $('.build'), pin = $('.pin'), foot = $('.foot'), giant = $('.giant');
-  const cards = $$('.card');
+  const capA = $('.cap-a'), capB = $('.cap-b'), cards = $$('.card'), last = cards.length - 1;
+  const caps = (w) => { capA.style.opacity = w > 0.16 ? 1 : 0; capB.style.opacity = w < 0.84 ? 1 : 0; };
   const set = (el, name, v) => { const s = v.toFixed(4); if (el[name] !== s) { el[name] = s; el.style.setProperty(name, s); } };
   let queued = false;
   const frame = () => {
@@ -72,9 +67,9 @@
     const y = scrollY, vh = innerHeight;
     if (y > 48) nav.classList.add('short'); else if (y < 16) nav.classList.remove('short');
     if (still) return;
-    if (depth && innerWidth >= 900 && y < vh * 1.2) set(depth, '--y', y);
-    const r = pin.getBoundingClientRect();
-    if (r.top < vh && r.bottom > 0) {
+    if (innerWidth >= 900 && y < vh * 1.2) set(depth, '--y', y);
+    const r = pin?.getBoundingClientRect();
+    if (r && r.top < vh && r.bottom > 0) {
       set(build, '--g', clamp((vh - r.top) / vh));
       const w = clamp((-r.top - vh * 0.15) / (vh * 1.1));
       set(build, '--w', w);
@@ -82,202 +77,127 @@
       caps(w);
     }
     const tops = cards.map((c) => c.getBoundingClientRect().top);
-    if (tops[0] < vh && tops[3] > -vh) cards.forEach((c, i) => {
-      if (i < 3) set(c, '--k', clamp(1 - (tops[i + 1] - tops[i]) / c.offsetHeight) * (3 - i) / 2);
+    if (tops[0] < vh && tops[last] > -vh) cards.forEach((c, i) => {
+      if (i < last) set(c, '--k', clamp(1 - (tops[i + 1] - tops[i]) / c.offsetHeight) * (last - i) / 2);
     });
-    const f = giant.offsetTop ? giant.getBoundingClientRect() : null;
-    if (f && f.top < vh * 1.2) set(foot, '--f', clamp((vh - f.top + f.height * 0.2) / (f.height * 1.1)));
+    const f = giant.getBoundingClientRect();
+    if (f.top < vh * 1.2) set(foot, '--f', clamp((vh - f.top + f.height * 0.2) / (f.height * 1.1)));
   };
-  const capA = $('.cap-a'), capB = $('.cap-b');
-  const caps = (w) => { capA.style.opacity = w > 0.16 ? 1 : 0; capB.style.opacity = w < 0.84 ? 1 : 0; };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
-  if (still) { build.style.setProperty('--w', 0.5); caps(0.5); }
+  if (still && build) { build.style.setProperty('--w', 0.5); caps(0.5); }
   frame();
 
-  /* ---------- Sections rise in once ---------- */
-  const rise = new IntersectionObserver((list) => list.forEach((e) => {
-    if (e.isIntersecting) { e.target.classList.add('in'); rise.unobserve(e.target); }
-  }), { rootMargin: '0px 0px -10% 0px' });
-  $$('[data-r]').forEach((e) => rise.observe(e));
+  /* ---------- Sections rise in once, and each drawing builds itself when it is seen ---------- */
+  const once = (options) => {
+    const o = new IntersectionObserver((list) => list.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('in'); o.unobserve(e.target); }
+    }), options);
+    return (e) => o.observe(e);
+  };
+  $$('[data-r]').forEach(once({ rootMargin: '0px 0px -10% 0px' }));
+  $$('.iso').forEach(once({ threshold: 0.35 }));
 
   /* ---------- Swipe rail ---------- */
   const rail = $('#rail'), prev = $('#prev'), next = $('#next');
-  const step = (d) => rail.scrollBy({ left: d * (rail.firstElementChild.offsetWidth + 20), behavior: still ? 'auto' : 'smooth' });
-  prev.addEventListener('click', () => step(-1));
-  next.addEventListener('click', () => step(1));
-  rail.addEventListener('keydown', (e) => {
-    if (e.target !== rail) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-  });
-  const ends = () => { prev.disabled = rail.scrollLeft < 8; next.disabled = rail.scrollLeft > rail.scrollWidth - rail.clientWidth - 8; };
-  rail.addEventListener('scroll', ends, { passive: true });
-  addEventListener('resize', ends);
-  ends();
+  if (rail) {
+    const step = (d) => rail.scrollBy({ left: d * (rail.firstElementChild.offsetWidth + 20), behavior: still ? 'auto' : 'smooth' });
+    prev.addEventListener('click', () => step(-1));
+    next.addEventListener('click', () => step(1));
+    rail.addEventListener('keydown', (e) => {
+      if (e.target !== rail) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    });
+    const ends = () => { prev.disabled = rail.scrollLeft < 8; next.disabled = rail.scrollLeft > rail.scrollWidth - rail.clientWidth - 8; };
+    rail.addEventListener('scroll', ends, { passive: true });
+    addEventListener('resize', ends);
+    ends();
+  }
 
-  /* ---------- Free plan form: three steps, then WhatsApp ---------- */
-  const form = $('#form'), steps = $('#steps'), bar = $('.bar'), back = $('#back'), go = $('#go'), send = $('#send');
-  const SIZES = {
-    event: ['Under 50', '50 to 150', '150 to 500', 'Over 500', 'Not sure'],
-    exhibition: ['Up to 9 m²', '10 to 36 m²', '37 to 100 m²', 'Over 100 m²', 'Not sure'],
-  };
-  const val = (n) => (form.elements[n] ? form.elements[n].value.trim() : '');
-  let at = 1, kind = '';
+  /* ---------- Quote form: the answers open in WhatsApp ---------- */
+  const form = $('#form'), send = $('#send'), mail = $('#mail'), sent = $('#sent');
+  /* Each page asks its own questions: only the boxes on this page are used */
+  const FIELDS = ['name', 'phone', 'company', 'show', 'venue', 'exhibition', 'size', 'type', 'event', 'date', 'guests', 'place', 'notes'].filter((n) => form.elements[n]);
+  const val = (n) => form.elements[n]?.value.trim();
 
-  const drawSizes = (keep) => {
-    const t = val('type') || 'event';
-    $('#legend-size').textContent = t === 'event' ? 'How many guests?' : 'How big is the stand?';
-    $('#legend-2').textContent = kind ? `Your ${kind.toLowerCase()}` : t === 'event' ? 'Tell us about your event' : 'Tell us about your stand';
-    $('#sizes').replaceChildren(...SIZES[t].map((s, i) => {
-      const label = document.createElement('label'), input = document.createElement('input'), span = document.createElement('span');
-      Object.assign(input, { type: 'radio', name: 'size', id: 'size-' + i, value: s, checked: s === keep });
-      span.textContent = s;
-      label.append(input, span);
-      return label;
-    }));
+  const request = () => {
+    const size = val('size');
+    const rows = [
+      ['Name', val('name')],
+      ['WhatsApp or phone', val('phone')],
+      ['Company', val('company')],
+      ['Show name and dates', val('show')],
+      ['Venue', val('venue')],
+      ['Exhibition', val('exhibition')],
+      ['Stand size', /^[\d.,]+$/.test(size) ? size + ' m²' : size],
+      ['Stand type', val('type')],
+      ['Event type', val('event')],
+      ['Event date', val('date')],
+      ['Number of guests', val('guests')],
+      ['Venue, if booked', val('place')],
+      ['Anything else', val('notes')],
+    ];
+    return HELLO + '\n\n' + rows.filter((r) => r[1]).map(([k, v]) => `${k}: ${v}`).join('\n');
   };
 
   const fail = (name, text) => {
     $('#err-' + name).textContent = text;
-    const input = form.elements[name];
-    if (input && input.setAttribute) { input.setAttribute('aria-invalid', !!text); input.setAttribute('aria-describedby', 'err-' + name); }
+    form.elements[name].setAttribute('aria-invalid', !!text);
     return !text;
   };
-  /* Take the visitor to the first answer that is missing */
-  const check = (n) => {
-    if (valid(n)) return true;
-    const here = $(`[data-step="${n}"]`, steps), input = $('[aria-invalid="true"]', here);
-    if (input) input.focus();
-    else $$('.err', here).find((e) => e.textContent).scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
-    return false;
+  const RULES = {
+    name: () => fail('name', val('name') ? '' : 'Your name is required.'),
+    phone: () => fail('phone', digits(val('phone')).length >= 7 ? '' : val('phone') ? 'This number looks too short. Please check it.' : 'Your WhatsApp or phone number is required.'),
   };
-  const valid = (n) => {
-    if (n === 1) return fail('type', val('type') ? '' : 'Choose an event or an exhibition.');
-    if (n === 2) return [
-      fail('city', val('city') ? '' : 'Add the city, so we can check venues.'),
-      fail('date', val('date') || form.elements.nodate.checked ? '' : 'Pick a date, or tick the box above.'),
-      fail('size', val('size') ? '' : 'Choose a size. “Not sure” is fine.'),
-    ].every(Boolean);
-    return [
-      fail('name', val('name') ? '' : 'Add your name, so we know who to ask for.'),
-      fail('phone', val('phone').replace(/\D/g, '').length >= 7 ? '' : 'Add a number we can reach you on.'),
-    ].every(Boolean);
-  };
-
-  const day = () => {
-    if (form.elements.nodate.checked || !val('date')) return 'No date yet';
-    const [y, m, d] = val('date').split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  };
-  const answers = () => [
-    ['Planning', kind || (val('type') === 'exhibition' ? 'Exhibition stand' : 'Event')],
-    ['City', val('city')], ['Date', day()],
-    [val('type') === 'exhibition' ? 'Stand size' : 'Guests', val('size')],
-    ['Name', val('name')], ['Phone', val('phone')],
-  ];
-
-  const show = (n, focus = true) => {
-    const from = steps.offsetHeight, dir = n >= at ? 'fwd' : 'bwd';
-    $$('[data-step]', steps).forEach((s) => { s.hidden = +s.dataset.step !== n; s.classList.remove('fwd', 'bwd'); });
-    const now = $(`[data-step="${n}"]`, steps);
-    if (n !== at) now.classList.add(dir);
-    at = n;
-    back.hidden = n === 1 || n === 4;
-    go.hidden = n > 2;
-    send.hidden = n !== 3;
-    $('.nav-form').hidden = n === 4;
-    bar.style.setProperty('--done', Math.min(n, 3) / 3);
-    bar.setAttribute('aria-valuenow', Math.min(n, 3));
-    const to = now.offsetHeight;
-    if (!still && from && from !== to) {
-      steps.style.height = from + 'px';
-      void steps.offsetHeight;
-      steps.style.height = to + 'px';
-      setTimeout(() => { steps.style.height = ''; }, 600);
-    }
-    if (focus) {
-      $('legend, h3', now).focus({ preventScroll: true });
-      const top = form.getBoundingClientRect().top;
-      if (top < 84 || top > innerHeight * 0.6) scrollTo({ top: scrollY + top - 100, behavior: still ? 'auto' : 'smooth' });
-    }
-    save();
+  const valid = () => {
+    const ok = [RULES.name(), RULES.phone()].every(Boolean);
+    if (!ok) $('[aria-invalid="true"]', form).focus();
+    return ok;
   };
 
   /* Answers survive a page reload in this tab */
-  const FIELDS = ['city', 'date', 'name', 'phone'];
   const save = () => {
-    try {
-      const d = { at: Math.min(at, 3), kind, type: val('type'), size: val('size'), nodate: form.elements.nodate.checked };
-      FIELDS.forEach((f) => { d[f] = val(f); });
-      sessionStorage.setItem('we-plan', JSON.stringify(d));
-    } catch { /* storage is off: the form still works */ }
+    try { sessionStorage.setItem('we-quote', JSON.stringify(Object.fromEntries(FIELDS.map((f) => [f, form.elements[f].value])))); } catch { /* storage is off: the form still works */ }
   };
-  const clean = () => { form.elements.date.disabled = form.elements.nodate.checked; };
   try {
-    const d = JSON.parse(sessionStorage.getItem('we-plan'));
-    if (d && d.type) {
-      kind = d.kind || '';
-      form.elements.type.value = d.type;
-      FIELDS.forEach((f) => { form.elements[f].value = d[f] || ''; });
-      form.elements.nodate.checked = !!d.nodate;
-      drawSizes(d.size);
-      clean();
-      show(d.at, false);
-    } else drawSizes();
-  } catch { drawSizes(); }
-
-  const today = new Date();
-  form.elements.date.min = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+    const d = JSON.parse(sessionStorage.getItem('we-quote'));
+    if (d) FIELDS.forEach((f) => { if (d[f]) form.elements[f].value = d[f]; });
+  } catch { /* nothing saved */ }
 
   form.addEventListener('input', (e) => {
     const n = e.target.name;
-    if (n === 'nodate') { clean(); fail('date', ''); }
-    if (n && $('#err-' + n) && $('#err-' + n).textContent) fail(n, '');
-    if (n === 'type') { kind = ''; drawSizes(); }
+    if (RULES[n] && form.elements[n].getAttribute('aria-invalid') === 'true') RULES[n]();
+    sent.replaceChildren();
     save();
   });
-  // Tapping a choice moves on by itself; keyboard users press Continue
-  $('.picks').addEventListener('click', (e) => { if (e.detail && e.target.matches('input') === false) setTimeout(() => { if (at === 1 && val('type')) show(2); }, 320); });
-  go.addEventListener('click', () => { if (check(at)) show(at + 1); });
-  back.addEventListener('click', () => show(at - 1));
   send.addEventListener('click', (e) => {
-    if (!check(3)) { e.preventDefault(); return; }
-    const list = answers();
-    const link = waLink('Hello World Events, I would like a free plan.\n\n' + list.map(([k, v]) => `${k}: ${v}`).join('\n'));
-    send.href = link;
-    $('#again').href = link;
-    $('#summary').replaceChildren(...list.map(([k, v]) => {
-      const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
-      dt.textContent = k; dd.textContent = v; row.append(dt, dd);
-      return row;
-    }));
-    setTimeout(() => show(4), 250);
+    if (!valid()) { e.preventDefault(); return; }
+    send.href = waLink(request());
+    const p = document.createElement('p'), a = document.createElement('a');
+    p.textContent = 'Your request is written in WhatsApp. Press send there and we’ll reply. ';
+    Object.assign(a, { href: send.href, target: '_blank', rel: 'noopener', textContent: 'Open WhatsApp again' });
+    p.append(a);
+    sent.replaceChildren(p);
+  });
+  mail.addEventListener('click', () => {
+    mail.href = `mailto:${YOUR.email}?subject=${encodeURIComponent(document.body.dataset.subject || 'Exhibition stand quote')}&body=${encodeURIComponent(request())}`;
   });
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || !e.target.matches('input')) return;
-    e.preventDefault();
-    (at === 3 ? send : go).click();
+    if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); send.click(); }
   });
 
-  /* Buttons elsewhere on the page start the form at the right step */
+  /* A stand type or event type chosen higher on the page is already selected in the form */
   document.addEventListener('click', (e) => {
-    const a = e.target.closest('[data-choose]');
+    const a = e.target.closest('[data-kind]');
     if (!a) return;
-    const same = val('type') === a.dataset.choose;
-    kind = a.dataset.kind || '';
-    form.elements.type.value = a.dataset.choose;
-    fail('type', '');
-    drawSizes(same ? val('size') : '');
-    show(2, false);
+    (form.elements.type || form.elements.event).value = a.dataset.kind;
+    save();
   });
 
   /* On phones the floating buttons step aside while the form is on screen */
   const float = $('.float');
-  new IntersectionObserver(([e]) => float.classList.toggle('away', e.isIntersecting), { rootMargin: '-25% 0px -15% 0px' }).observe($('#plan'));
-
-  /* Light the hero sign letter by letter */
-  $$('.hero .sign').forEach((s) => $$('path', s).forEach((p, i) => p.style.setProperty('--i', i)));
+  new IntersectionObserver(([e]) => float.classList.toggle('away', e.isIntersecting), { rootMargin: '-25% 0px -15% 0px' }).observe($('#quote'));
 }
